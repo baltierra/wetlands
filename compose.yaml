@@ -17,7 +17,7 @@ services:
       OAUTH2_PROXY_OIDC_EMAIL_CLAIM: preferred_username   # netid@illinois.edu
       OAUTH2_PROXY_EMAIL_DOMAINS: "*"                      # the single-tenant app already limits sign-in to UIUC accounts
       OAUTH2_PROXY_REDIRECT_URL: https://wetlands.baltierra.dev/oauth2/callback
-      OAUTH2_PROXY_UPSTREAMS: http://web:8000/
+      OAUTH2_PROXY_UPSTREAMS: http://wetlands-app:8000/   # unique alias: "web" also resolves to other apps on the shared proxy network
       OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180
       OAUTH2_PROXY_REVERSE_PROXY: "true"                   # trust X-Forwarded-* from Traefik
       OAUTH2_PROXY_SKIP_PROVIDER_BUTTON: "true"            # go straight to the UIUC sign-in page
@@ -51,7 +51,9 @@ services:
       DUCKDB_THREADS: ${DUCKDB_THREADS:-2}
     volumes:
       - ${APP_DATA_DIR:-./data}:/app/data:ro      # wetlands.duckdb, copied in with scp; read-only
-    networks: [internal]                          # not on the proxy network: reachable only through auth
+    networks:                                     # not on the proxy network: reachable only through auth
+      internal:
+        aliases: [wetlands-app]
     deploy:
       resources:
         limits: {memory: 1g, cpus: "1.0"}
