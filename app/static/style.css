@@ -105,3 +105,6 @@ code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-
 .empty { color: var(--ink-2); font-size: .9rem; padding: 2rem 0; text-align: center; }
 img.diagram { width: 100%; height: auto; border: 1px solid var(--ring); border-radius: 8px; background: #fff; }
 .datatable td, .datatable th { white-space: nowrap; }
+a.layer { color: var(--ink); text-decoration: none; }
+a.layer:hover { border-color: var(--accent); background: #f3f8fe; text-decoration: none; }
+a.layer b { color: var(--accent-ink); }

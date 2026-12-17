@@ -18,12 +18,12 @@ IDOT report from the warehouse.</p>
 
 <div class="grid g2">
   <div class="card">
-    <h2>How the warehouse is built</h2>
+    <h2>How to use this demo</h2>
     <div class="layers">
-      <div class="layer"><b>raw</b>bronze: every row of every workbook version, with lineage</div>
-      <div class="layer"><b>stg</b>silver: codes, dates and statuses normalised; one version chosen</div>
-      <div class="layer"><b>dw</b>gold: conformed dimensions and facts, release 1.0</div>
-      <div class="layer"><b>mart</b>report tables, hydrology criteria and QA views</div>
+      <a class="layer" href="/dashboard?site=52&amp;year=2026"><b>1 · Dashboard</b>pick a site and monitoring year: hydrograph, criteria, gauges, precipitation</a>
+      <a class="layer" href="/sites/52"><b>2 · Site pages</b>stations, growing season, areas meeting criteria</a>
+      <a class="layer" href="/explore"><b>3 · Explore</b>browse, filter and download any table as CSV</a>
+      <a class="layer" href="/quality"><b>4 · Data quality</b>conflicts, QA flags and the check against the report</a>
     </div>
     <p class="small muted">Release 1.0 keeps water-level elevations and depths exactly as published. The raw logger level and an
     elevation history are stored beside them, so the values can be recomputed and compared (see <a href="/quality">Data quality</a>).
