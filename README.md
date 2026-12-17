@@ -45,26 +45,6 @@ The DDL is [`loader/sql/schema.sql`](loader/sql/schema.sql).
 - **FastAPI** + Jinja templates, **Apache ECharts** (bundled) for the charts; no build step, no JavaScript framework
 - **Docker Compose** behind Traefik on a small VM
 
-## Run it locally
-
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r loader/requirements.txt -r requirements.txt
-
-# 1. build the warehouse from a folder of YYYYMMDD_YYYYMMDD/Graph_Project_NNN.xlsx exports
-scripts/build_db.sh /path/to/exports /path/to/reference      # -> data/wetlands.duckdb (about 1 minute)
-
-# 2. start the app
-uvicorn app.main:app --reload                                 # http://127.0.0.1:8000
-```
-
-The reference folder holds small CSVs taken from an annual report (site details, growing-season dates, areas and
-published criteria tables), made with `scripts/reference_from_idot_report.py`. Without it the warehouse still
-builds; site names and the criteria panels stay empty. Run `python -m loader.build --help` for the options
-(`--parquet DIR` writes every table as Parquet too).
-
-The monitoring data itself is not part of this repository.
-
 ## Architecture
 
 ```
@@ -76,17 +56,7 @@ exported workbooks ──► loader.extract ──► Parquet landing files ─�
 
 The loader runs where the workbooks are; the resulting single DuckDB file is copied to the server and mounted
 read-only into the container. The app keeps one DuckDB connection and opens a cursor per request.
-
-## Deploy
-
-```bash
-git clone https://github.com/baltierra/wetlands.git && cd wetlands
-cp .env.example .env && nano .env              # APP_DATA_DIR = folder that holds wetlands.duckdb
-# copy data/wetlands.duckdb into that folder, then:
-docker compose up -d --build
-```
-
-The compose file joins an external `proxy` network and publishes no ports; Traefik routes the host name to it.
+The monitoring data itself is not part of this repository.
 
 ## License
 
