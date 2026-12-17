@@ -55,7 +55,8 @@ exported workbooks ──► loader.extract ──► Parquet landing files ─�
 ```
 
 The loader runs where the workbooks are; the resulting single DuckDB file is copied to the server and mounted
-read-only into the container. The app keeps one DuckDB connection and opens a cursor per request.
+read-only into the container. Access requires a University of Illinois sign-in (Microsoft Entra ID through oauth2-proxy,
+which sits in front of the app). The app keeps one DuckDB connection and opens a cursor per request.
 The monitoring data itself is not part of this repository.
 
 ## License
