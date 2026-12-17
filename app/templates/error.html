@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ status }}{% endblock %}
+{% block content %}
+<h1>{{ 'Database not loaded' if status == 503 else 'Not found' if status == 404 else 'Error' }}</h1>
+<p class="lead">{{ detail }}</p>
+{% if status == 503 %}<p class="small muted">Copy <code>wetlands.duckdb</code> into the app's data folder and restart the container (see the README).</p>{% endif %}
+<p><a href="/">Back to the overview</a></p>
+{% endblock %}

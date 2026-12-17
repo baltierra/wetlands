@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ site.site_name }}{% endblock %}
+{% block content %}
+<h1>{{ site.site_name }} <span class="muted" style="font-weight:400">· ISGS {{ site.isgs_site_num }}</span></h1>
+<p class="lead">Monitoring year MY{{ (year - 1) % 100 }}-{{ year % 100 }} (Sep 1, {{ year - 1 }} – Aug 31, {{ year }}) and the {{ year }} growing season.
+{% if not site.has_growing_season %}Growing-season dates for this site are not in the 2026 report, so the criteria panels stay empty.{% endif %}</p>
+
+<form class="filters" method="get" action="/dashboard">
+  <label>Site
+    <select name="site" onchange="this.form.submit()">
+      {% for s in sites %}<option value="{{ s.isgs_site_num }}" {% if s.isgs_site_num == site.isgs_site_num %}selected{% endif %}>{{ s.isgs_site_num }} · {{ s.site_name }}</option>{% endfor %}
+    </select></label>
+  <label>Monitoring year
+    <select name="year" onchange="this.form.submit()">
+      {% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>MY{{ (y - 1) % 100 }}-{{ y % 100 }}{% if y == 2026 %} (report){% endif %}</option>{% endfor %}
+    </select></label>
+  <noscript><button>Show</button></noscript>
+  <a class="small" href="/sites/{{ site.isgs_site_num }}" style="margin-left:auto">Site details →</a>
+</form>
+
+<div class="grid">
+  <section class="card" aria-labelledby="h-hydro">
+    <div class="card-head"><h2 id="h-hydro">Hydrograph</h2>
+      <label class="small muted" style="display:flex;gap:.4rem;align-items:center">Well <select id="well"></select></label>
+      <div class="seg" role="group" aria-label="Measure"><button type="button" data-measure="dtw" aria-pressed="true">Depth to water</button><button type="button" data-measure="wle" aria-pressed="false">Elevation</button></div>
+      <span class="tools"><a id="hydro-csv" href="#">CSV</a></span></div>
+    <p class="sub">Logger and manual readings of one well, as in the report's well graphs. Shaded: the {{ year }} growing season (1987 method). Dashed line: 30 cm (1 ft) below land surface, the saturation threshold.</p>
+    <div id="hydro" class="chart tall" role="img" aria-label="Hydrograph"></div>
+  </section>
+
+  <div class="grid g2">
+    <section class="card" aria-labelledby="h-crit">
+      <div class="card-head"><h2 id="h-crit">Well locations meeting wetland hydrology criteria</h2><span class="tools"><a id="crit-csv" href="#">CSV</a></span></div>
+      <p class="sub">Computed from the logger record: a day counts when at least half its readings are saturated (DTW &lt; 0.3048 m) or inundated (up to 2 m).
+      {% if year == 2026 %}Marks compare with the table published in the 2026 report.{% endif %}</p>
+      <div id="crit" class="tablewrap"></div>
+    </section>
+
+    <section class="card" aria-labelledby="h-gauge">
+      <div class="card-head"><h2 id="h-gauge">Surface-water gauge</h2>
+        <label class="small muted" style="display:flex;gap:.4rem;align-items:center">Gauge <select id="gauge"></select></label>
+        <span class="tools"><a id="gauge-csv" href="#">CSV</a></span></div>
+      <p class="sub">Daily minimum water-level elevation. Dashed lines: the highest elevation sustained for the days each criterion requires.</p>
+      <div id="gaugechart" class="chart" role="img" aria-label="Gauge water level"></div>
+      <div id="gauge-table"></div>
+    </section>
+
+    <section class="card" aria-labelledby="h-pr">
+      <div class="card-head"><h2 id="h-pr">On-site precipitation</h2><span class="tools"><a id="pr-csv" href="#">CSV</a></span></div>
+      <p class="sub">Monthly totals from the tipping-bucket gauge(s). The gauges are not heated; winter totals are incomplete.</p>
+      <p id="pr-note" class="note" style="margin-top:0"></p>
+      <div id="precip" class="chart short" role="img" aria-label="Monthly precipitation"></div>
+    </section>
+
+    <section class="card" aria-labelledby="h-comp">
+      <div class="card-head"><h2 id="h-comp">Logger data completeness</h2><span class="tools"><a id="comp-csv" href="#">CSV</a></span></div>
+      <p class="sub">Share of expected logger readings received per station and month, last three monitoring years.</p>
+      <div id="comp" class="chart" role="img" aria-label="Completeness heatmap"></div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/echarts.min.js"></script>
+<script>window.DASH = {site: {{ site.isgs_site_num }}, year: {{ year }}};</script>
+<script src="/static/charts.js?v=3"></script>
+<script src="/static/dashboard.js?v=4"></script>
+{% endblock %}

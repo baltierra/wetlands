@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Model{% endblock %}
+{% block content %}
+<h1>The dimensional model</h1>
+<p class="lead">A fact constellation: thirteen fact tables (one per business process) share conformed dimensions such as
+date, site, station, release and source file. Water levels are split into manual and logger facts because they have different grains.
+Elevations are Type 2 histories joined by date range, so a recomputed value never overwrites the published one.</p>
+
+<div class="grid g2">
+  <section class="card">
+    <h2>Facts and their grain</h2>
+    <table>
+      <tr><td>fact_manual_water_reading</td><td class="small">station × reading date × release</td></tr>
+      <tr><td>fact_logger_water_level</td><td class="small">station × instrument × timestamp × release</td></tr>
+      <tr><td>fact_sensor_reading</td><td class="small">station × instrument × timestamp × parameter × probe position</td></tr>
+      <tr><td>fact_precip_tip / fact_precip_daily</td><td class="small">rain gauge × tip / day</td></tr>
+      <tr><td>fact_soil_temperature_manual</td><td class="small">station × date</td></tr>
+      <tr><td>fact_site_visit</td><td class="small">visit (factless, with counts)</td></tr>
+      <tr><td>fact_wetland_hydrology_area</td><td class="small">site area × year × criterion</td></tr>
+      <tr><td>fact_station_survey_reading <span class="pill p2">reference data</span></td><td class="small">station × survey date × measurement</td></tr>
+      <tr><td>fact_climate_monthly <span class="pill p2">external</span></td><td class="small">climate station × month</td></tr>
+      <tr><td>fact_logger_raw_reading, fact_field_parameter, fact_lab_result <span class="pill p2">phase 2</span></td><td class="small">raw pressure, sampling, lab chemistry</td></tr>
+    </table>
+  </section>
+  <section class="card">
+    <h2>Formulas</h2>
+    <table>
+      <tr><td>Manual well</td><td class="mono">WLE = MPE − tape depth</td></tr>
+      <tr><td>Manual staff gauge</td><td class="mono">WLE = LSE + staff reading</td></tr>
+      <tr><td>Logger</td><td class="mono">WLE = MPE − (MPO − SO) + WL</td></tr>
+      <tr><td>All</td><td class="mono">DTW = LSE − WLE</td></tr>
+      <tr><td>Wetland hydrology test</td><td class="mono">−2 m ≤ DTW &lt; 0.3048 m</td></tr>
+    </table>
+    <p class="note">The measurement slides print the logger formula as MPE − ((MPO − SO) + head); the exported values follow the form above (open question).
+      All timestamps are Central Standard Time, no daylight saving.</p>
+  </section>
+</div>
+
+<section class="card" style="margin-top:1rem">
+  <div class="card-head"><h2>Core monitoring model</h2><span class="tools"><a href="/static/model/wetlands_dw_core.svg" target="_blank">open SVG</a></span></div>
+  <img class="diagram" src="/static/model/wetlands_dw_core.svg" alt="Entity-relationship diagram of the 33 core tables">
+</section>
+<section class="card" style="margin-top:1rem">
+  <div class="card-head"><h2>Reporting, external and phase-2 tables</h2><span class="tools"><a href="/static/model/wetlands_dw_reporting_phase2.svg" target="_blank">open SVG</a></span></div>
+  <img class="diagram" src="/static/model/wetlands_dw_reporting_phase2.svg" alt="Entity-relationship diagram of the reporting and phase-2 tables">
+  <p class="note">Full model with every column: <a href="/static/model/wetlands_dw_model.pdf">wetlands_dw_model.pdf</a> (Mermaid, 8 pages).</p>
+</section>
+{% endblock %}

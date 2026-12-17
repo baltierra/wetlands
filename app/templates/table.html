@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ meta.schema_name }}.{{ meta.table_name }}{% endblock %}
+{% block content %}
+<p class="small"><a href="/explore">Explore</a> ›</p>
+<h1 class="mono" style="font-size:1.35rem">{{ meta.schema_name }}.{{ meta.table_name }}</h1>
+<p class="lead">{{ meta.description or '' }}{% if meta.phase2 %} <span class="pill p2">phase 2: designed, not filled yet</span>{% endif %}</p>
+
+<form class="filters" method="get">
+  {% for i in [1, 2, 3] %}
+  <label>Filter {{ i }}
+    <span style="display:flex;gap:.3rem">
+      <select name="f{{ i }}"><option value="">column…</option>{% for c, t in cols %}<option value="{{ c }}" {% if q.get('f' ~ i) == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+      <input type="text" name="v{{ i }}" value="{{ q.get('v' ~ i, '') }}" placeholder="value" style="min-width:7rem">
+    </span></label>
+  {% endfor %}
+  <label>Sort
+    <span style="display:flex;gap:.3rem">
+      <select name="sort"><option value="">(none)</option>{% for c, t in cols %}<option value="{{ c }}" {% if q.get('sort') == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+      <select name="dir"><option value="asc">asc</option><option value="desc" {% if q.get('dir') == 'desc' %}selected{% endif %}>desc</option></select>
+    </span></label>
+  <button class="primary">Apply</button>
+  <a class="small" href="?">Clear</a>
+</form>
+<p class="small muted">Numbers match exactly; text matches when it contains the value (case-insensitive).</p>
+
+{% set qs = request.url.query | replace("page=" ~ pageno, "") %}
+<div class="pager">
+  <b>{{ "{:,}".format(total) }}</b> rows
+  {% if pageno > 1 %}<a href="?{{ qs }}&amp;page={{ pageno - 1 }}">← previous</a>{% endif %}
+  <span class="muted">page {{ pageno }} of {{ "{:,}".format(pages) }}</span>
+  {% if pageno < pages %}<a href="?{{ qs }}&amp;page={{ pageno + 1 }}">next →</a>{% endif %}
+  <a style="margin-left:auto" href="/explore/{{ meta.schema_name }}/{{ meta.table_name }}.csv?{{ qs }}">Download CSV{% if total > 1000000 %} (first 1,000,000 rows){% endif %}</a>
+</div>
+
+<div class="card datatable" style="padding:0">
+  <div class="tablewrap">
+  {% if data %}
+  <table>
+    <thead><tr>{% for c, t in cols %}<th title="{{ t }}">{{ c }}<br><span class="muted" style="font-weight:400;font-size:.7rem">{{ t|lower }}</span></th>{% endfor %}</tr></thead>
+    <tbody>{% for r in data %}<tr>{% for v in r %}<td class="{{ 'num' if v is number and v is not boolean }}">{{ '' if v is none else v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="empty">No rows{% if meta.phase2 %}: this table is filled in phase 2{% endif %}.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

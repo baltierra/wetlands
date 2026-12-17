@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Explore{% endblock %}
+{% block content %}
+<h1>Explore the warehouse</h1>
+<p class="lead">Every table and view, by layer. Open one to browse, filter, sort and download it as CSV.
+Row counts are DuckDB's estimates. Views (v_*) run their query when opened; the saved mart.t_* tables are faster.</p>
+{% set labels = {'dw': 'dw: dimensions and facts (gold)', 'mart': 'mart: reports, criteria and dashboards', 'audit': 'audit: lineage, rules, conflicts, anomalies', 'raw': 'raw: every source row, all versions (bronze)'} %}
+{% for schema in ['dw', 'mart', 'audit', 'raw'] %}
+<section class="card" style="margin-bottom:1rem">
+  <h2>{{ labels[schema] }}</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Table</th><th>Kind</th><th class="num">Rows</th><th>Description</th></tr></thead>
+    <tbody>
+    {% for t in tables if t.schema_name == schema %}
+      <tr><td><a href="/explore/{{ t.schema_name }}/{{ t.table_name }}">{{ t.table_name }}</a>{% if t.phase2 %} <span class="pill p2" title="Designed now, filled in phase 2">phase 2</span>{% endif %}</td>
+        <td class="small muted">{{ t.kind }}</td>
+        <td class="num">{{ "{:,}".format(t.n) if t.n is not none else '' }}</td>
+        <td class="small">{{ t.description or '' }}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+</section>
+{% endfor %}
+{% endblock %}

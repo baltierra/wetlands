@@ -1,0 +1,12 @@
+.git
+.env
+data/
+work/
+reference/
+loader/
+scripts/
+docs/
+**/__pycache__
+*.log
+*.duckdb
+*.parquet

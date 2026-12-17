@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}{{ st.station_code }} · {{ st.site_name }}{% endblock %}
+{% block content %}
+<p class="small"><a href="/">Sites</a> › <a href="/sites/{{ st.isgs_site_num }}">{{ st.site_name }}</a> ›</p>
+<h1>{{ st.station_code }} <span class="muted" style="font-weight:400">· {{ st.station_kind }}</span></h1>
+<p class="lead">{% if st.depth_class_desc %}{{ st.depth_class_desc|capitalize }} well{% if st.wetland_hydrology_use == 'yes' %}, used for wetland hydrology criteria{% endif %}. {% endif %}
+{% if st.location_group and st.location_group != st.station_code %}Location group {{ st.location_group }}. {% endif %}
+Record {{ st.first_obs_date or '–' }} to {{ st.last_obs_date or '–' }}.
+{{ "{:,}".format(st.n_logger) }} logger readings, {{ "{:,}".format(st.n_manual) }} manual readings{% if st.n_sensor %}, {{ "{:,}".format(st.n_sensor) }} sensor readings{% endif %}.</p>
+
+{% if st.n_logger or st.n_manual %}
+<section class="card">
+  <div class="card-head"><h2>Full record</h2>
+    <div class="seg" role="group" aria-label="Measure"><button type="button" data-measure="dtw" aria-pressed="{{ 'true' if st.station_kind == 'GW_WELL' else 'false' }}">Depth to water</button><button type="button" data-measure="wle" aria-pressed="{{ 'false' if st.station_kind == 'GW_WELL' else 'true' }}">Elevation</button></div>
+    <span class="tools"><a href="/api/hydrograph?station={{ st.station_key }}&amp;daily=true&amp;format=csv">daily CSV</a>
+      <a href="/explore/dw/fact_logger_water_level?f1=station_key&amp;v1={{ st.station_key }}">logger rows</a>
+      <a href="/explore/dw/fact_manual_water_reading?f1=station_key&amp;v1={{ st.station_key }}">manual rows</a></span></div>
+  <p class="sub">Daily mean of the logger record and every manual reading. Drag the slider or scroll to zoom.</p>
+  <div id="hydro" class="chart tall"></div>
+</section>
+{% endif %}
+
+{% if wq %}
+<section class="card" style="margin-top:1rem">
+  <div class="card-head"><h2>Specific conductance</h2><span class="tools"><a href="/api/wq?station={{ st.station_key }}&amp;format=csv">CSV</a></span></div>
+  <p class="sub">Daily mean of the sonde record; readings flagged as excluded are left out.</p>
+  <div id="spc" class="chart short"></div>
+  <h3>Summary statistics per monitoring year</h3>
+  <div class="tablewrap"><table><tr><th>Parameter</th><th class="num">MY</th><th class="num">n</th><th class="num">Mean</th><th class="num">Min</th><th class="num">Median</th><th class="num">Max</th><th>Unit</th></tr>
+    {% for w in wq %}<tr><td>{{ w.parameter_code }}</td><td class="num">{{ w.monitoring_year }}</td><td class="num">{{ "{:,}".format(w.n) }}</td>
+      <td class="num">{{ "%.1f"|format(w.mean) if w.mean is not none }}</td><td class="num">{{ "%.1f"|format(w.minimum) if w.minimum is not none }}</td>
+      <td class="num">{{ "%.1f"|format(w.median) if w.median is not none }}</td><td class="num">{{ "%.1f"|format(w.maximum) if w.maximum is not none }}</td><td>{{ w.unit }}</td></tr>{% endfor %}
+  </table></div>
+</section>
+{% endif %}
+
+<div class="grid g2" style="margin-top:1rem">
+  <section class="card">
+    <h2>Land-surface elevation history</h2>
+    <p class="sub">Type 2 history (rule R-11), derived from the published values (LSE = WLE + DTW) until survey data is loaded.</p>
+    {% if lse %}<table><tr><th>Valid from</th><th>Valid to</th><th class="num">LSE (m)</th><th class="num">Readings</th></tr>
+      {% for r in lse %}<tr><td>{{ 'start of record' if r.valid_from_date.year == 1900 else r.valid_from_date }}</td><td>{{ '' if r.valid_to_date.year == 9999 else r.valid_to_date }}</td>
+        <td class="num">{{ "%.3f"|format(r.lse_m) }}</td><td class="num">{{ "{:,}".format(r.n_supporting_readings) }}</td></tr>{% endfor %}</table>
+    {% else %}<p class="muted small">No paired WLE and DTW values.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Logger sensor zero history</h2>
+    <p class="sub">Sensor zero elevation = WLE − WL; equals MPE − (MPO − SO) once surveys are loaded.</p>
+    {% if zero %}<div class="tablewrap" style="max-height:320px;overflow-y:auto"><table><tr><th>Logger</th><th>Valid from</th><th>Valid to</th><th class="num">Zero (m)</th><th class="num">Readings</th></tr>
+      {% for r in zero %}<tr><td>{{ r.instrument_type_code }}</td><td class="small">{{ 'start' if r.valid_from_ts.year == 1900 else r.valid_from_ts.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td class="small">{{ '' if r.valid_to_ts.year == 9999 else r.valid_to_ts.strftime('%Y-%m-%d %H:%M') }}</td><td class="num">{{ "%.3f"|format(r.sensor_zero_elev_m) }}</td>
+        <td class="num">{{ "{:,}".format(r.n_supporting_obs) }}</td></tr>{% endfor %}</table></div>
+    {% else %}<p class="muted small">No logger water levels.</p>{% endif %}
+  </section>
+</div>
+
+<div class="grid g2" style="margin-top:1rem">
+  <section class="card">
+    <h2>Logger downloads</h2>
+    {% if downloads %}<div class="tablewrap" style="max-height:340px;overflow-y:auto"><table><tr><th>Logger</th><th>Download</th><th>First reading</th><th>Last reading</th><th class="num">Readings</th><th class="num">Complete</th></tr>
+      {% for d in downloads %}<tr><td>{{ d.instrument_type_code }}</td><td>{{ d.download_date or '–' }}</td><td class="small">{{ d.first_obs_ts.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td class="small">{{ d.last_obs_ts.strftime('%Y-%m-%d %H:%M') }}</td><td class="num">{{ "{:,}".format(d.n_observations) }}</td>
+        <td class="num">{{ d.completeness_pct if d.completeness_pct is not none else '' }}{% if d.completeness_pct is not none %} %{% endif %}</td></tr>{% endfor %}</table></div>
+    {% else %}<p class="muted small">No logger downloads.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>QA flags on logger readings</h2>
+    {% if flags %}<table><tr><th>Category</th><th class="num">Readings</th></tr>{% for f in flags %}<tr><td>{{ f.category }}</td><td class="num">{{ "{:,}".format(f.n) }}</td></tr>{% endfor %}</table>
+    {% else %}<p class="muted small">No flagged readings.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if st.n_logger or st.n_manual or wq %}
+<script src="/static/echarts.min.js"></script>
+<script src="/static/charts.js?v=3"></script>
+<script>
+(async function () {
+  const key = {{ st.station_key }};
+  const node = document.getElementById('hydro');
+  if (node) {
+    const ch = makeChart('hydro');
+    let measure = '{{ "dtw" if st.station_kind == "GW_WELL" else "wle" }}';
+    const data = await getJSON(`/api/hydrograph?station=${key}&daily=true`);
+    const draw = () => drawHydrograph(ch, data, { measure });
+    draw();
+    document.querySelectorAll('[data-measure]').forEach(b => b.addEventListener('click', () => {
+      measure = b.dataset.measure;
+      document.querySelectorAll('[data-measure]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      draw();
+    }));
+  }
+  const spc = document.getElementById('spc');
+  if (spc) {
+    const ch = makeChart('spc');
+    const d = await getJSON(`/api/wq?station=${key}`);
+    if (!d.rows.length) return emptyChart(ch, 'No specific-conductance readings');
+    ch.setOption({ animation: false, grid: { left: 64, right: 14, top: 14, bottom: 52 },
+      tooltip: { ...tooltipCommon, trigger: 'axis', formatter: ps => tipRows(ps[0].axisValueLabel, [{ color: C.s1, value: `${fmt(ps[0].value[1], 0)} µS/cm`, name: 'daily mean' }]) },
+      xAxis: { type: 'time', ...axisCommon, splitLine: { show: false } }, yAxis: { type: 'value', ...axisCommon, name: 'µS/cm', nameLocation: 'end' },
+      dataZoom: [{ type: 'inside' }, { type: 'slider', height: 16, bottom: 6 }],
+      series: [{ type: 'line', showSymbol: false, data: d.rows.map(r => [r.t, r.spc]), lineStyle: { width: 1.5, color: C.s1 }, itemStyle: { color: C.s1 } }] });
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}

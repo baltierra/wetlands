@@ -1,0 +1,11 @@
+.env
+data/
+work/
+reference/
+*.duckdb
+*.duckdb.wal
+*.parquet
+__pycache__/
+*.pyc
+.DS_Store
+.venv/

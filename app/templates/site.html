@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ site.site_name }}{% endblock %}
+{% block content %}
+<p class="small"><a href="/">Sites</a> ›</p>
+<h1>{{ site.site_name }} <span class="muted" style="font-weight:400">· ISGS {{ site.isgs_site_num }}</span></h1>
+<p class="lead">{{ site.site_type or 'Site type not recorded' }}{% if site.county %} · {{ site.county }} County{% endif %}{% if site.programs %} · {{ site.programs }}{% endif %}
+ · record {{ site.first_obs_date or '–' }} to {{ site.last_obs_date or '–' }}
+ {% if site.n_logger %} · <a href="/dashboard?site={{ site.isgs_site_num }}">dashboard</a>{% endif %}</p>
+
+<div class="grid g3">
+  <div class="card">
+    <h2>Site</h2>
+    <table>
+      <tr><th>Road project</th><td>{{ meta[0] or 'N/A' }}</td></tr>
+      <tr><th>FA #</th><td>{{ meta[1] or 'N/A' }}</td></tr>
+      <tr><th>Sequence #</th><td>{{ meta[2] or 'N/A' }}</td></tr>
+      <tr><th>Target compensation area</th><td>{% if meta[3] %}{{ "%.2f"|format(meta[3]) }} ha{% else %}N/A{% endif %}</td></tr>
+      <tr><th>Status</th><td>{{ site.monitoring_status }}</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h2>Growing season</h2>
+    {% if gs %}
+    <table><tr><th>Method</th><th>Start</th><th>End</th><th class="num">Days</th></tr>
+      {% for g in gs %}<tr title="{{ g.note }}"><td>{{ '1987 Manual (MRCC median)' if g.method.startswith('1987') else '2010 Supplement (soil temp.)' }}</td>
+        <td>{{ g.start_date.strftime('%b %d') }}</td><td>{{ g.end_date.strftime('%b %d') }}</td><td class="num">{{ g.length_days }}</td></tr>{% endfor %}
+    </table>
+    <p class="note">{{ gs[0].calendar_year }}, taken from the 2026 IDOT report. The 1987 median dates apply to every year; 2010-method starts exist only for {{ gs[0].calendar_year }}.</p>
+    {% else %}<p class="muted small">Not in the 2026 report, so not loaded.</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Area meeting criteria</h2>
+    {% if areas %}
+    <table><tr><th>Criterion</th><th class="num">ha</th><th class="num">ac</th></tr>
+      {% for a in areas %}<tr><td>{{ {'1987_5PCT':'>5% (1987)','1987_12_5PCT':'>12.5% (1987)','2010_14DAYS':'14 days (2010)'}[a.criterion_code] }}</td>
+        <td class="num">{{ "%.2f"|format(a.area_ha) if a.area_ha is not none else 'NR' }}</td><td class="num">{{ "%.2f"|format(a.area_ac) if a.area_ac is not none else '' }}</td></tr>{% endfor %}
+    </table>
+    <p class="note">{{ areas[0].calendar_year }} GIS estimates, Table 2 of the IDOT report.</p>
+    {% else %}<p class="muted small">No area estimates loaded.</p>{% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem">
+  <div class="card-head"><h2>Stations</h2><span class="tools muted">{{ stations|length }} stations</span></div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Station</th><th>Kind</th><th>Area</th><th>Depth class</th><th>Location group</th><th>Loggers</th><th>First</th><th>Last</th>
+      <th class="num">Logger</th><th class="num">Manual</th><th class="num">Sensor</th><th class="num">Precip days</th></tr></thead>
+    <tbody>{% for s in stations %}
+      <tr><td><a href="/stations/{{ s.station_key }}">{{ s.station_code }}</a></td><td class="small">{{ s.station_kind }}</td><td>{{ s.area_code }}</td>
+        <td class="small">{{ s.depth_class_desc or '' }}{% if s.wetland_hydrology_use == 'yes' %} <span class="pill yes">criteria</span>{% endif %}</td>
+        <td>{{ s.location_group if s.location_group != s.station_code else '' }}</td><td class="small">{{ s.loggers or '' }}</td>
+        <td class="small">{{ s.first_obs_date or '' }}</td><td class="small">{{ s.last_obs_date or '' }}</td>
+        <td class="num">{{ "{:,}".format(s.n_logger) if s.n_logger else '' }}</td><td class="num">{{ "{:,}".format(s.n_manual) if s.n_manual else '' }}</td>
+        <td class="num">{{ "{:,}".format(s.n_sensor) if s.n_sensor else '' }}</td><td class="num">{{ "{:,}".format(s.n_precip_days) if s.n_precip_days else '' }}</td></tr>
+    {% endfor %}</tbody></table></div>
+</div>
+
+<div class="card" style="margin-top:1rem">
+  <h2>Field visits per monitoring year</h2>
+  <p class="sub">Days with a visit note, a logger download or a manual reading.</p>
+  <div class="tablewrap"><table><tr>{% for v in visits %}<th class="num">{{ v.my }}</th>{% endfor %}</tr>
+    <tr>{% for v in visits %}<td class="num">{{ v.n }}</td>{% endfor %}</tr></table></div>
+</div>
+{% endblock %}

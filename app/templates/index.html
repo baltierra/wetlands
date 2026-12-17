@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<h1>Wetland hydrology monitoring data warehouse</h1>
+<p class="lead">A working prototype of the dimensional model for ISGS wetland monitoring data. Every exported
+Graph_Project workbook was loaded into DuckDB, reconciled (one value per observation, every other version kept in an
+audit trail) and arranged as conformed dimensions and facts. The dashboard reproduces graphs and tables of the annual
+IDOT report from the warehouse.</p>
+
+<div class="stats">
+  <div class="stat"><div class="v">{{ ov.sites }}</div><div class="l">sites</div></div>
+  <div class="stat"><div class="v">{{ "{:,}".format(ov.stations) }}</div><div class="l">stations (wells, gauges, sensors)</div></div>
+  <div class="stat"><div class="v">{{ "{:,.1f}".format(ov.logger / 1e6) }} M</div><div class="l">logger water-level readings</div></div>
+  <div class="stat"><div class="v">{{ "{:,}".format(ov.manual) }}</div><div class="l">manual water-level readings</div></div>
+  <div class="stat"><div class="v">{{ "{:,.1f}".format(ov.sensor / 1e6) }} M</div><div class="l">water-quality, soil &amp; barometer readings</div></div>
+  <div class="stat"><div class="v">{{ ov.workbooks }}</div><div class="l">source workbooks, {{ ov.first.year if ov.first }}–{{ ov.last.year if ov.last }}</div></div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>How the warehouse is built</h2>
+    <div class="layers">
+      <div class="layer"><b>raw</b>bronze: every row of every workbook version, with lineage</div>
+      <div class="layer"><b>stg</b>silver: codes, dates and statuses normalised; one version chosen</div>
+      <div class="layer"><b>dw</b>gold: conformed dimensions and facts, release 1.0</div>
+      <div class="layer"><b>mart</b>report tables, hydrology criteria and QA views</div>
+    </div>
+    <p class="small muted">Release 1.0 keeps water-level elevations and depths exactly as published. The raw logger level and an
+    elevation history are stored beside them, so the values can be recomputed and compared (see <a href="/quality">Data quality</a>).
+    The tables and their relationships are on the <a href="/model">Model</a> page.</p>
+  </div>
+  <div class="card">
+    <h2>Start here</h2>
+    <p><a href="/dashboard?site=52&amp;year=2026">Dashboard: La Grange, 2026 growing season</a><br>
+    <span class="small muted">Hydrograph, well locations meeting wetland hydrology criteria, gauge elevations, precipitation and data completeness.</span></p>
+    <p><a href="/explore">Explore the tables</a><br>
+    <span class="small muted">Browse, filter and download every table of the raw, dw, mart and audit layers.</span></p>
+    <p><a href="/quality">Data quality</a><br>
+    <span class="small muted">Version conflicts, QA flags, recomputed elevations and a check against the published 2026 report.</span></p>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem">
+  <div class="card-head"><h2>Sites</h2><span class="tools muted">{{ sites|length }} sites; active = listed in the 2026 IDOT report</span></div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th class="num">ISGS #</th><th>Site</th><th>Type</th><th>County</th><th>Program</th><th>Status</th>
+      <th>Record</th><th class="num">Stations</th><th class="num">Logger readings</th><th class="num">Manual readings</th><th></th></tr></thead>
+    <tbody>
+    {% for s in sites %}
+      <tr>
+        <td class="num">{{ s.isgs_site_num }}</td>
+        <td><a href="/sites/{{ s.isgs_site_num }}">{{ s.site_name }}</a></td>
+        <td>{{ s.site_type or '' }}</td><td>{{ s.county or '' }}</td><td>{{ s.programs }}</td>
+        <td>{% if s.monitoring_status == 'active' %}<span class="pill yes">active</span>{% else %}<span class="pill">not in 2026 report</span>{% endif %}</td>
+        <td class="small">{{ s.first_obs_date.year if s.first_obs_date }}–{{ s.last_obs_date.year if s.last_obs_date }}</td>
+        <td class="num">{{ s.n_stations }}</td>
+        <td class="num">{{ "{:,}".format(s.n_logger or 0) }}</td>
+        <td class="num">{{ "{:,}".format(s.n_manual or 0) }}</td>
+        <td>{% if s.n_logger %}<a class="small" href="/dashboard?site={{ s.isgs_site_num }}">dashboard</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Site names and details come from Table 1 of the 2026 IDOT annual report; sites not in that report show only their ISGS number.</p>
+</div>
+{% endblock %}

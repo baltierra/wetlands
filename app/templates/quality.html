@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Data quality{% endblock %}
+{% block content %}
+<h1>Data quality and reconciliation</h1>
+<p class="lead">What the load decided and how well the warehouse reproduces the published numbers.
+The rules are listed at the bottom; every choice between competing values is kept in <code>audit.value_conflict</code>.</p>
+
+<div class="stats">
+  {% set b = batch[0] %}
+  <div class="stat"><div class="v">{{ "{:,}".format(b.n_files) }}</div><div class="l">workbooks in load batch {{ b.load_batch_id }} ({{ b.status }})</div></div>
+  <div class="stat"><div class="v">{{ "%.2f"|format(recompute_all[1]) }} %</div><div class="l">recomputed WLE within 2 mm of published ({{ "{:,.1f}".format(recompute_all[0] / 1e6) }} M readings)</div></div>
+  <div class="stat"><div class="v">{{ "%.2f"|format(recompute_all[2]) }} %</div><div class="l">recomputed DTW within 1 cm of published</div></div>
+  {% set wa = wells | sum(attribute='agrees') %}{% set wd = wells | sum(attribute='differs') %}
+  <div class="stat"><div class="v">{{ "%.0f"|format(100 * wa / (wa + wd)) if (wa + wd) else '–' }} %</div><div class="l">well criteria agreeing with the 2026 report ({{ wa }} of {{ wa + wd }})</div></div>
+</div>
+
+<div class="grid g2">
+  <section class="card">
+    <h2>Recomputed elevations against published values</h2>
+    <p class="sub">WLE recomputed = WL + sensor-zero history; DTW recomputed = LSE history − WLE (rules R-03, R-11).</p>
+    <table><tr><th>Station kind</th><th>Logger</th><th class="num">Readings</th><th class="num">WLE ≤ 2 mm</th><th class="num">DTW ≤ 2 mm</th><th class="num">DTW ≤ 1 cm</th></tr>
+      {% for r in recompute %}<tr><td>{{ r.station_kind }}</td><td>{{ r.instrument_type_code }}</td><td class="num">{{ "{:,}".format(r.n) }}</td>
+        <td class="num">{{ "%.2f"|format(r.wle_2mm) }} %</td><td class="num">{{ "%.2f"|format(r.dtw_2mm) }} %</td><td class="num">{{ "%.2f"|format(r.dtw_1cm) }} %</td></tr>{% endfor %}</table>
+  </section>
+  <section class="card">
+    <h2>Check against the 2026 IDOT report: wells</h2>
+    <p class="sub">"Well locations meeting wetland hydrology criteria", computed in <code>mart.t_location_criteria</code> vs the published Y/N.</p>
+    <table><tr><th>Criterion</th><th class="num">Agrees</th><th class="num">Differs</th><th class="num">No logger data</th></tr>
+      {% for r in wells %}<tr><td>{{ r.criterion_code }}</td><td class="num ok">{{ r.agrees }}</td><td class="num bad">{{ r.differs }}</td><td class="num">{{ r.no_data }}</td></tr>{% endfor %}</table>
+    <h3>Where they differ</h3>
+    <div class="tablewrap" style="max-height:230px;overflow-y:auto"><table><tr><th class="num">Site</th><th>Location</th><th>Criterion</th><th>Report</th><th>Warehouse</th><th class="num">Longest run (d)</th></tr>
+      {% for r in wells_diff %}<tr><td class="num">{{ r.isgs_site_num }}</td><td>{{ r.location_id }}</td><td>{{ r.criterion_code }}</td><td>{{ r.published }}</td>
+        <td>{{ 'Y' if r.computed else 'N' }}</td><td class="num">{{ r.longest_run_days }}</td></tr>{% endfor %}</table></div>
+    <p class="note">Most differences sit near the threshold (a few days). The daily rule used here, at least half of a day's readings
+      saturated, is still an open question for the team.</p>
+  </section>
+</div>
+
+<section class="card" style="margin-top:1rem">
+  <h2>Check against the 2026 IDOT report: gauge criterion elevations</h2>
+  <p class="sub">Computed as the highest daily-minimum elevation sustained for the days each criterion needs (<code>mart.v_gauge_criterion_elevation</code>).
+  Agreement is partial: how the report derives these elevations is one of the open questions.</p>
+  <div class="tablewrap" style="max-height:300px;overflow-y:auto"><table><tr><th class="num">Site</th><th>Gauge</th><th>Criterion</th><th class="num">Report (m)</th><th class="num">Warehouse (m)</th><th class="num">Difference (m)</th></tr>
+    {% for r in gauges %}<tr><td class="num">{{ r.isgs_site_num }}</td><td>{{ r.gauge_id }}</td><td>{{ r.criterion_code }}</td><td class="num">{{ "%.2f"|format(r.published_m) }}</td>
+      <td class="num">{{ "%.2f"|format(r.computed_m) if r.computed_m is not none else 'n/a' }}</td><td class="num">{{ "%+.2f"|format(r.diff_m) if r.diff_m is not none else '' }}</td></tr>{% endfor %}</table></div>
+</section>
+
+<div class="grid g2" style="margin-top:1rem">
+  <section class="card">
+    <h2>Version conflicts (rule R-01)</h2>
+    <p class="sub">Observations exported more than once with different values. The best-ranked workbook wins; all versions are kept.</p>
+    <table><tr><th>Fact</th><th class="num">Observations</th><th class="num">Competing versions</th></tr>
+      {% for r in conflicts %}<tr><td>{{ r.fact_table }}</td><td class="num">{{ "{:,}".format(r.n_keys) }}</td><td class="num">{{ "{:,}".format(r.n_versions) }}</td></tr>{% endfor %}</table>
+    <h3>Logger conflicts by site</h3>
+    <table><tr><th class="num">Site</th><th class="num">Observations</th></tr>{% for r in conflict_sites %}<tr><td class="num"><a href="/sites/{{ r.site }}">{{ r.site }}</a></td><td class="num">{{ "{:,}".format(r.n_keys) }}</td></tr>{% endfor %}</table>
+    <p class="note"><a href="/explore/audit/value_conflict">Browse audit.value_conflict</a></p>
+  </section>
+  <section class="card">
+    <h2>QA flags from logger notes (rule R-06)</h2>
+    <p class="sub">Free-text notes mapped to categories. "Param(s) AE" is treated as missing (default until the team confirms).</p>
+    <table><tr><th>Category</th><th>Values excluded</th><th>Hydrology reading</th><th class="num">Note texts</th><th class="num">Readings</th></tr>
+      {% for r in flags %}<tr><td>{{ r.category }}</td><td>{{ 'yes' if r.value_excluded else 'no' }}</td><td class="small">{{ r.hydro_interpretation }}</td>
+        <td class="num">{{ r.notes }}</td><td class="num">{{ "{:,}".format(r.readings) }}</td></tr>{% endfor %}</table>
+    <h3>Anomalies</h3>
+    {% if anomalies %}<table><tr><th>Check</th><th>Action</th><th class="num">Rows</th><th>Detail</th></tr>
+      {% for r in anomalies %}<tr><td>{{ r.check_code }}</td><td>{{ r.action }}</td><td class="num">{{ r.n }}</td><td class="small">{{ r.detail }}</td></tr>{% endfor %}</table>
+    {% else %}<p class="muted small">None.</p>{% endif %}
+  </section>
+</div>
+
+<div class="grid g2" style="margin-top:1rem">
+  <section class="card">
+    <h2>Sheets loaded and skipped (rule R-10)</h2>
+    <table><tr><th>Sheet family</th><th>Loaded</th><th class="num">Sheets</th><th class="num">Rows</th></tr>
+      {% for r in sheets %}<tr><td>{{ r.family }}</td><td>{{ 'yes' if r.loaded else 'no' }}</td><td class="num">{{ r.n_sheets }}</td><td class="num">{{ "{:,}".format(r.n_rows) }}</td></tr>{% endfor %}</table>
+  </section>
+  <section class="card">
+    <h2>Releases</h2>
+    <table><tr><th>Release</th><th>Method</th><th>Created</th><th>Description</th></tr>
+      {% for r in releases %}<tr><td>{{ r.release_code }}{% if r.is_current %} <span class="pill yes">current</span>{% endif %}</td><td class="small">{{ r.method }}</td>
+        <td class="small">{{ r.created_at.strftime('%Y-%m-%d') }}</td><td class="small">{{ r.description }}</td></tr>{% endfor %}</table>
+    <p class="note">Later releases (corrections, recomputation from raw logger files) add rows only for the observations they change.</p>
+  </section>
+</div>
+
+<section class="card" style="margin-top:1rem">
+  <h2>Reconciliation rules</h2>
+  <table>{% for r in rules %}<tr><td class="mono" style="white-space:nowrap">{{ r.rule_id }}</td><td><b>{{ r.title }}</b><br><span class="small">{{ r.description }}</span></td></tr>{% endfor %}</table>
+</section>
+{% endblock %}

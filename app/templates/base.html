@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Wetlands DW{% endblock %} · Wetlands data warehouse demo</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css?v=2">
+{% block head %}{% endblock %}
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M2 19.5c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".5"/><path d="M12 11V3m0 0c-2 1.5-3 3.5-3 5.5M12 3c2 1.5 3 3.5 3 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Wetlands DW</a>
+  <nav>
+    <a href="/" {% if page == 'home' %}aria-current="page"{% endif %}>Overview</a>
+    <a href="/dashboard" {% if page == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+    <a href="/explore" {% if page == 'explore' %}aria-current="page"{% endif %}>Explore</a>
+    <a href="/quality" {% if page == 'quality' %}aria-current="page"{% endif %}>Data quality</a>
+    <a href="/model" {% if page == 'model' %}aria-current="page"{% endif %}>Model</a>
+  </nav>
+  <span class="badge" title="Prototype built from the exported workbooks">Demo · release {{ ov.release.split(' ')[0] if ov.release else '' }}</span>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+<footer>
+  Prototype of a dimensional data warehouse (DuckDB) for wetland hydrology monitoring data, built from the published
+  Graph_Project exports{% if ov.loaded %} · loaded {{ ov.loaded.strftime('%Y-%m-%d') }}{% endif %}.
+  Values are shown as published; this demo is not an official ISGS product.
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>
